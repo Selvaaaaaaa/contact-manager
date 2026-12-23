@@ -15,45 +15,84 @@
     <div class="wrap">
         <span class="logo">{{ icon('M5 3h15v18H5z M3 7h4 M3 12h4 M3 17h4 M11 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9.5 17q3.5-6 7 0') }}</span>
         <h1>Contact Manager</h1>
+        <span class="version">v{{ version }}</span>
     </div>
 </header>
 <main class="wrap">
     <section>
-        <h2>New contact</h2>
+        <h2>{{ 'Edit contact' if current else 'New contact' }}</h2>
         <form method="post">
             {% if error %}<p role="alert">{{ error }}</p>{% endif %}
             <label for="name">Full name</label>
             <input id="name" name="name" autocomplete="name" required maxlength="100"
-                   placeholder="Alex Morgan" value="{{ request.form.get('name', '') }}">
+                   placeholder="Alex Morgan" value="{{ values.get('name', '') }}">
             <label for="phone">Phone number</label>
             <input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="50"
-                   placeholder="+91 98765 43210" value="{{ request.form.get('phone', '') }}">
+                   placeholder="+91 98765 43210" value="{{ values.get('phone', '') }}">
             <label for="email">Email address</label>
             <input id="email" name="email" type="email" autocomplete="email" required maxlength="254"
-                   placeholder="alex@example.com" value="{{ request.form.get('email', '') }}">
+                   placeholder="alex@example.com" value="{{ values.get('email', '') }}">
+            {% if groups %}
+            <label for="group">Group</label>
+            <select name="group_name" id="group">
+                <option value="">Ungrouped</option>
+                {% for group in groups %}
+                <option {% if values.get('group_name') == group %}selected{% endif %}>{{ group }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+            {% if current %}
+            <button class="add">Save changes</button>
+            <a class="cancel" href="/">Cancel</a>
+            {% else %}
             <button class="add">{{ icon('M12 5v14 M5 12h14') }} Add contact</button>
+            {% endif %}
         </form>
     </section>
     <section class="directory">
-        <h2>All contacts <span>{{ contacts|length }}</span></h2>
+        <h2>All contacts <span id="count">{{ contacts|length }}</span></h2>
         <div class="search">
             {{ icon('M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M15 15l6 6') }}
-            <input type="search" id="search" placeholder="Search by name or phone" aria-label="Search by name or phone">
+            <input type="search" id="search" placeholder="Search by name, phone or email" aria-label="Search by name, phone or email">
         </div>
-        <p id="no-results" role="status" hidden>No matching contacts. Try another name or number.</p>
+        {% if groups %}
+        <div class="filters">
+            <button type="button" id="favorites" aria-pressed="false">★ Favorites</button>
+            <select id="filter" aria-label="Filter by group">
+                <option value="">All groups</option>
+                {% for group in groups %}<option>{{ group }}</option>{% endfor %}
+                <option>Ungrouped</option>
+            </select>
+        </div>
+        {% endif %}
+        <p id="no-results" role="status" hidden>No matching contacts. Try changing your search or filters.</p>
         {% for contact in contacts %}
-        <article class="contact">
+        <article class="contact" {% if groups %}data-group="{{ contact.group_name or 'Ungrouped' }}"
+                 data-favorite="{{ contact.favorite }}"{% endif %}>
             <span class="avatar">{{ contact.name[0]|upper }}</span>
-            <div>
+            <div class="details">
                 <h3>{{ contact.name }}</h3>
-                <div class="phone">{{ contact.phone }}</div>
-                <div>{{ contact.email }}</div>
+                {% if groups and contact.group_name %}<span class="group">{{ contact.group_name }}</span>{% endif %}
+                <a href="tel:{{ contact.phone }}">{{ contact.phone }}</a>
+                <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>
             </div>
-            <form method="post" action="{{ url_for('delete', contact_id=contact.id) }}">
-                <button aria-label="Delete {{ contact.name }}" title="Delete contact">
-                    {{ icon('M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7') }}
-                </button>
-            </form>
+            <div class="actions">
+                {% if groups %}
+                <form method="post" action="{{ url_for('favorite', contact_id=contact.id) }}">
+                    <button class="star" aria-label="Favorite {{ contact.name }}" aria-pressed="{{ 'true' if contact.favorite else 'false' }}">
+                        {{ icon('M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z') }}
+                    </button>
+                </form>
+                {% endif %}
+                <a class="edit" aria-label="Edit {{ contact.name }}" href="{{ url_for('index', contact_id=contact.id) }}">
+                    {{ icon('M4 16L17 3l4 4-13 13-5 1z M14 6l4 4') }}
+                </a>
+                <form class="delete" method="post" action="{{ url_for('delete', contact_id=contact.id) }}">
+                    <button aria-label="Delete {{ contact.name }}" title="Delete contact">
+                        {{ icon('M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7') }}
+                    </button>
+                </form>
+            </div>
         </article>
         {% else %}
         <div class="empty">
