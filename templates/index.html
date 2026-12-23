@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Contact Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+</head>
+<body>
+{% macro icon(path) %}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}"/></svg>
+{% endmacro %}
+<header>
+    <div class="wrap">
+        <span class="logo">{{ icon('M5 3h15v18H5z M3 7h4 M3 12h4 M3 17h4 M11 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M9.5 17q3.5-6 7 0') }}</span>
+        <h1>Contact Manager</h1>
+    </div>
+</header>
+<main class="wrap">
+    <section>
+        <h2>New contact</h2>
+        <form method="post">
+            {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+            <label for="name">Full name</label>
+            <input id="name" name="name" autocomplete="name" required maxlength="100"
+                   placeholder="Alex Morgan" value="{{ request.form.get('name', '') }}">
+            <label for="phone">Phone number</label>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="50"
+                   placeholder="+91 98765 43210" value="{{ request.form.get('phone', '') }}">
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="254"
+                   placeholder="alex@example.com" value="{{ request.form.get('email', '') }}">
+            <button class="add">{{ icon('M12 5v14 M5 12h14') }} Add contact</button>
+        </form>
+    </section>
+    <section class="directory">
+        <h2>All contacts <span>{{ contacts|length }}</span></h2>
+        <div class="search">
+            {{ icon('M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M15 15l6 6') }}
+            <input type="search" id="search" placeholder="Search by name or phone" aria-label="Search by name or phone">
+        </div>
+        <p id="no-results" role="status" hidden>No matching contacts. Try another name or number.</p>
+        {% for contact in contacts %}
+        <article class="contact">
+            <span class="avatar">{{ contact.name[0]|upper }}</span>
+            <div>
+                <h3>{{ contact.name }}</h3>
+                <div class="phone">{{ contact.phone }}</div>
+                <div>{{ contact.email }}</div>
+            </div>
+            <form method="post" action="{{ url_for('delete', contact_id=contact.id) }}">
+                <button aria-label="Delete {{ contact.name }}" title="Delete contact">
+                    {{ icon('M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7') }}
+                </button>
+            </form>
+        </article>
+        {% else %}
+        <div class="empty">
+            <svg viewBox="0 0 200 128" width="190" aria-hidden="true">
+                <ellipse cx="100" cy="112" rx="78" ry="6" fill="#eeedf5"/>
+                <g stroke="#252742" stroke-width="2.5" stroke-linejoin="round">
+                    <rect x="41" y="24" width="106" height="70" rx="10" fill="#afa5ff" transform="rotate(-13 94 59)"/>
+                    <g transform="rotate(8 108 72)">
+                        <rect x="54" y="36" width="110" height="72" rx="10" fill="#252742"/>
+                        <rect x="54" y="32" width="110" height="72" rx="10" fill="#ffab78"/>
+                        <circle cx="84" cy="68" r="21" fill="#fff8eb"/>
+                        <circle cx="84" cy="63" r="6" fill="#252742"/>
+                        <path d="M72 80q12-19 24 0q-12 11-24 0" fill="#252742"/>
+                        <path d="M116 59h32m-32 10h23m-23 10h28" stroke-linecap="round" stroke-width="4"/>
+                    </g>
+                    <path d="M168 8q1 13 12 14-11 1-12 14-1-13-12-14 11-1 12-14Z" fill="#ffd361"/>
+                    <path d="M17 73h16m-8-8v16M16 32l9 6m1-19 4 9" stroke-linecap="round"/>
+                </g>
+            </svg>
+            <h3>No contacts yet</h3>
+            <p>Add your first contact to see it here.</p>
+        </div>
+        {% endfor %}
+    </section>
+</main>
+</body>
+</html>
